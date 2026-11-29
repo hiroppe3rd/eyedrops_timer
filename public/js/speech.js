@@ -20,6 +20,14 @@ export function normalizeSpeechText(text) {
   return normalized;
 }
 
+/** 日本語音声かどうかを判定 */
+export function isJapaneseVoice(voice) {
+  if (!voice) return false;
+  const name = String(voice.name || "");
+  const lang = String(voice.lang || "").toLowerCase();
+  return lang.startsWith("ja") || name.includes("Google 日本語") || name.includes("Japanese");
+}
+
 /** 日本語音声を優先して並び替え */
 export function sortVoicesForJa(voices) {
   return [...voices].sort((a, b) => {
@@ -63,7 +71,8 @@ export class SpeechGuideController {
 
   getVoices() {
     if (!this.isSpeechSupported) return [];
-    return sortVoicesForJa(window.speechSynthesis.getVoices() || []);
+    const voices = (window.speechSynthesis.getVoices() || []).filter(isJapaneseVoice);
+    return sortVoicesForJa(voices);
   }
 
   updateSettings({ voiceName, rate }) {

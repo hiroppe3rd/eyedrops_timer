@@ -29,6 +29,7 @@ import {
   buildRoutineCompleteSpeech,
   buildStepCompleteSpeech,
   buildStepStartSpeech,
+  isJapaneseVoice,
   normalizeSpeechText,
   resolvePreferredVoice,
 } from "../public/js/speech.js";
@@ -357,6 +358,19 @@ await test("Google 日本語優先選択と点眼ガイド文生成", () => {
     controller.speak(startTxt);
     assert.deepEqual(subtitleTexts, [startTxt]);
     assert.deepEqual(spokenTexts, ["ヒアルロン酸 を点眼して、目を閉じてください。1分、開始。"]);
+
+    // 日本語音声絞り込みの検証
+    assert.equal(isJapaneseVoice({ name: "Google 日本語", lang: "ja-JP" }), true);
+    assert.equal(isJapaneseVoice({ name: "Microsoft Haruka - Japanese (Japan)", lang: "ja-JP" }), true);
+    assert.equal(isJapaneseVoice({ name: "Google US English", lang: "en-US" }), false);
+    globalThis.window.speechSynthesis.getVoices = () => [
+      { name: "Google US English", lang: "en-US" },
+      { name: "Microsoft Ayumi - Japanese (Japan)", lang: "ja-JP" },
+      { name: "Google 日本語", lang: "ja-JP" },
+      { name: "Google Deutsch", lang: "de-DE" },
+    ];
+    const filteredNames = controller.getVoices().map((v) => v.name);
+    assert.deepEqual(filteredNames, ["Google 日本語", "Microsoft Ayumi - Japanese (Japan)"]);
   } finally {
     globalThis.window = origWindow;
     globalThis.SpeechSynthesisUtterance = origUtterance;
