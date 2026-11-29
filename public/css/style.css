@@ -1027,3 +1027,36 @@ body {
     align-items: center;
   }
 }
+
+/* 広告スロット枠・ガイド記事 */
+.ad-slot-card {
+  margin: 20px 0;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-align: center;
+  min-height: 110px;
+  overflow: hidden;
+}
+
+.ad-slot-card--rectangle {
+  min-height: 280px;
+}
+
+.ad-label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  letter-spacing: 0.04em;
+}
+
+.guide-article h2 {
+  margin-top: 24px;
+}
+
+.guide-article h3 {
+  margin-top: 16px;
+  font-size: 1rem;
+}

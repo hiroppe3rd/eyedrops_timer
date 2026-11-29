@@ -1,4 +1,5 @@
 // SCR-05: 完了・Googleカレンダー登録画面
+import { mountViewAds } from "../ads.js";
 import {
   buildGoogleCalendarTemplateUrl,
   saveResultToGoogleCalendar,
@@ -133,6 +134,8 @@ export function renderCompleteView(container, result, actions) {
         ${actionHtml}
       </section>
 
+      <div class="ad-slot-card ad-slot-card--rectangle" data-ad-placement="complete" data-ad-format="rectangle" hidden></div>
+
       <div class="primary-cta-wrap">
         <button type="button" class="btn btn-secondary btn-block" data-action="back-home">一覧へ戻る</button>
       </div>
@@ -178,6 +181,8 @@ export function renderCompleteView(container, result, actions) {
       actions.onSaved(result.executionId, templateUrl);
       renderContent();
     });
+
+    mountViewAds(container, "SCR-05");
   };
 
   renderContent();

@@ -1,5 +1,6 @@
 // SCR-01: ルーティン一覧画面
 import { openActionMenu } from "../actionMenu.js";
+import { mountViewAds } from "../ads.js";
 import { calcRoutineTotalSeconds, escapeHtml, formatDateTime, formatDuration } from "../models.js";
 
 /** 一覧画面の描画とイベント設定 */
@@ -95,6 +96,7 @@ export function renderRoutineListView(container, state, actions) {
     </div>
     ${pendingBannerHtml}
     ${listHtml}
+    <div class="ad-slot-card" data-ad-placement="list" hidden></div>
   `;
 
   // 新規作成
@@ -145,6 +147,9 @@ export function renderRoutineListView(container, state, actions) {
 
   // ドラッグ＆ドロップ並び替え
   setupDragAndDrop(container.querySelector("#routine-list"), sorted, actions.onReorder);
+
+  // 一覧画面下部の広告枠マウント
+  mountViewAds(container, "SCR-01");
 }
 
 /** リスト要素のドラッグ＆ドロップ並び替えを設定 */

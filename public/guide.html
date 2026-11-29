@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0284c7">
+  <title>点眼ガイド・使い方 | 点眼タイマー</title>
+  <meta name="description" content="点眼タイマーの基本的な使い方、複数の目薬を差すときの間隔の目安、点眼後の閉眼ポイント、音声ガイドやGoogleカレンダー連携の活用方法をわかりやすく解説します。">
+  <link rel="canonical" href="https://hiroppe3rd.co99.win/eyedrops/guide.html">
+  <link rel="icon" href="./assets/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="app-header-inner">
+        <div class="brand">
+          <img src="./assets/logo.jpg" alt="点眼タイマー ロゴ" class="brand-logo">
+          <a href="./index.html" class="brand-name">点眼タイマー</a>
+        </div>
+        <a href="./index.html" class="btn btn-sm btn-secondary">タイマーを開く</a>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <article class="card legal-doc guide-article">
+        <h1>点眼タイマーの使い方・点眼の基本ガイド</h1>
+        <p>「点眼タイマー」は、複数の目薬を順番に差す際の「準備」「点眼後の閉眼」「次の目薬までの待機時間」を音声ガイドで案内する無料のWebタイマーです。目を閉じたままでも残り時間を耳で確認できるため、毎日の点眼ルーティンを落ち着いて続けられます。</p>
+
+        <h2>1. 基本的な使い方（3ステップ）</h2>
+        <ol>
+          <li><strong>ルーティンを作成する</strong>: ホーム画面の「＋ 新規作成」から、使用する目薬の名前と各工程の時間を登録します。</li>
+          <li><strong>確認して開始する</strong>: ルーティンカードの「確認して開始」を押し、内容と音声設定を確認してタイマーをスタートします。</li>
+          <li><strong>完了後に記録する</strong>: すべての工程が終わると完了画面が表示されます。必要に応じてGoogleカレンダーへ実行履歴を保存できます。</li>
+        </ol>
+
+        <h2>2. 複数の目薬を差すときの一般的なポイント</h2>
+        <p>複数の目薬を続けて差すと、後から差した目薬によって前の目薬が洗い流され、十分な効果が得られにくくなることがあります。一般的には、目薬と目薬の間隔を<strong>5分程度</strong>あけることが案内されるケースが多いですが、薬の種類によって適切な間隔は異なります。</p>
+        <ul>
+          <li><strong>点眼直後の閉眼（約1〜5分）</strong>: 目薬を差した直後はまばたきを控え、目を閉じて目頭（涙点）を軽く押さえると、薬液が鼻や喉へ流れにくくなります。</li>
+          <li><strong>待機時間の設定</strong>: 最後の目薬には次の待機工程が不要なため、本アプリでは最後の点眼薬には待機時間を設定しない仕組みになっています。</li>
+          <li><strong>医師・薬剤師の指示を優先</strong>: 差す順番や間隔について医師・薬剤師から個別の指示がある場合は、必ずその指示に従って時間を設定してください。</li>
+        </ul>
+
+        <div class="ad-slot-card" data-ad-placement="guide-mid" hidden></div>
+
+        <h2>3. 音声ガイドとPWA（ホーム画面追加）の活用</h2>
+        <p>点眼タイマーはブラウザーの音声読み上げ機能（Web Speech API）を利用し、工程の開始・残り5秒からのカウントダウン・工程完了を音声で知らせます。</p>
+        <ul>
+          <li><strong>目を閉じたまま操作不要</strong>: 閉眼タイマー中も音声だけで次のタイミングがわかるため、画面を見続ける必要がありません。</li>
+          <li><strong>アプリ登録（PWA）</strong>: スマートフォンやPCのブラウザーから「アプリ登録」またはホーム画面に追加すると、ワンタップで素早く起動できます。</li>
+          <li><strong>Googleカレンダー連携</strong>: 実行した日時とルーティン名をカレンダーに残せるため、診察時の振り返りや飲み忘れ・差し忘れ防止に役立ちます。</li>
+        </ul>
+
+        <h2>4. よくある質問（FAQ）</h2>
+        <h3>Q. 登録したルーティンはどこに保存されますか？</h3>
+        <p>利用しているブラウザー内（<code>localStorage</code>）に保存されます。外部サーバーへ勝手に送信されることはありません。</p>
+
+        <h3>Q. オフラインや画面ロック中でも使えますか？</h3>
+        <p>音声ガイドを安定して鳴らすため、タイマー実行中は画面を消灯・ロックせずにご利用いただくことをおすすめします（環境によってはバックグラウンド時に音声が一時停止する場合があります）。</p>
+
+        <h3>Q. 音声が出ない場合はどうすればよいですか？</h3>
+        <p>端末のマナーモード設定やメディア音量をご確認のうえ、開始前確認画面の音声テストをお試しください。iOS Safariなどでは最初の開始ボタン押下時に音声が有効化されます。</p>
+
+        <div class="ad-slot-card" data-ad-placement="guide-bottom" hidden></div>
+
+        <p style="margin-top: 24px; display: flex; gap: 10px; flex-wrap: wrap;">
+          <a href="./index.html" class="btn btn-primary">点眼タイマーを使う</a>
+          <a href="./privacy.html" class="btn btn-secondary">プライバシーポリシー</a>
+        </p>
+      </article>
+    </main>
+
+    <footer class="app-footer">
+      <p class="muted-text" style="margin:0 0 6px; font-size:0.8rem;">※ 点眼方法や間隔は、医師・薬剤師の指示がある場合はそちらを優先してください。</p>
+      <nav aria-label="法務・案内情報">
+        <a href="./index.html">ホーム</a>
+        <span aria-hidden="true">|</span>
+        <a href="./privacy.html">プライバシーポリシー</a>
+        <span aria-hidden="true">|</span>
+        <a href="./terms.html">利用規約</a>
+      </nav>
+    </footer>
+  </div>
+
+  <script src="./js/env.js"></script>
+  <script type="module">
+    import { mountStaticPageAds } from "./js/ads.js";
+    mountStaticPageAds(document);
+  </script>
+</body>
+</html>

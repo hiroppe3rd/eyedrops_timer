@@ -47,6 +47,7 @@ import {
   shouldShowInstallButton,
 } from "../public/js/pwaInstall.js";
 import { createNavigationGuard } from "../public/js/navigationGuard.js";
+import { shouldShowAdsForScreen } from "../public/js/ads.js";
 
 let passed = 0;
 async function test(name, fn) {
@@ -803,6 +804,28 @@ await test("大事な場面のみ beforeunload・popstate で確認を挟み、�
 
   guard.destroy();
   assert.equal(listeners.size, 0);
+});
+
+// 13. AdSense 表示制御・設定取得の検証
+await test("AdSense 表示判定が対象画面・オンライン状態・設定有無に従うこと", () => {
+  const cfg = getRuntimeConfig({
+    ADSENSE_CLIENT_ID: " ca-pub-1234567890123456 ",
+    ADSENSE_SLOT_LIST: " 1111 ",
+    ADSENSE_SLOT_COMPLETE: " 2222 ",
+    ADSENSE_SLOT_GUIDE: " 3333 ",
+  });
+  assert.equal(cfg.adsenseClientId, "ca-pub-1234567890123456");
+  assert.equal(cfg.adsenseSlots.list, "1111");
+  assert.equal(cfg.adsenseSlots.complete, "2222");
+  assert.equal(cfg.adsenseSlots.guide, "3333");
+
+  assert.equal(shouldShowAdsForScreen("SCR-01", cfg, true), true);
+  assert.equal(shouldShowAdsForScreen("SCR-05", cfg, true), true);
+  assert.equal(shouldShowAdsForScreen("SCR-02", cfg, true), false);
+  assert.equal(shouldShowAdsForScreen("SCR-03", cfg, true), false);
+  assert.equal(shouldShowAdsForScreen("SCR-04", cfg, true), false);
+  assert.equal(shouldShowAdsForScreen("SCR-01", cfg, false), false);
+  assert.equal(shouldShowAdsForScreen("SCR-01", { adsenseClientId: "" }, true), false);
 });
 
 console.log(`\n全 ${passed} 件の検証テストが合格しました。`);

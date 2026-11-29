@@ -6,6 +6,11 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://hiroppe3rd.co99.win/eyedrops/guide.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://hiroppe3rd.co99.win/eyedrops/privacy.html</loc>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>

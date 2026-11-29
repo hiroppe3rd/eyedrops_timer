@@ -29,6 +29,16 @@ export function parseEnvContent(content) {
   return result;
 }
 
+function resolveEnvValue(key, fileEnv) {
+  const raw =
+    typeof process.env[key] === "string"
+      ? process.env[key]
+      : typeof fileEnv[key] === "string"
+        ? fileEnv[key]
+        : "";
+  return raw.trim();
+}
+
 function main() {
   let fileEnv = {};
   if (fs.existsSync(envPath)) {
@@ -37,17 +47,18 @@ function main() {
   }
 
   // 環境変数を優先し、未設定時は .env の値を使用
-  const rawClientId =
-    typeof process.env.GOOGLE_CLIENT_ID === "string"
-      ? process.env.GOOGLE_CLIENT_ID
-      : typeof fileEnv.GOOGLE_CLIENT_ID === "string"
-        ? fileEnv.GOOGLE_CLIENT_ID
-        : "";
-  const clientId = rawClientId.trim();
+  const clientId = resolveEnvValue("GOOGLE_CLIENT_ID", fileEnv);
+  const envPayload = {
+    GOOGLE_CLIENT_ID: clientId,
+    ADSENSE_CLIENT_ID: resolveEnvValue("ADSENSE_CLIENT_ID", fileEnv),
+    ADSENSE_SLOT_LIST: resolveEnvValue("ADSENSE_SLOT_LIST", fileEnv),
+    ADSENSE_SLOT_COMPLETE: resolveEnvValue("ADSENSE_SLOT_COMPLETE", fileEnv),
+    ADSENSE_SLOT_GUIDE: resolveEnvValue("ADSENSE_SLOT_GUIDE", fileEnv),
+  };
 
   const output = [
     "// .env から自動生成される環境設定（手動編集不要）",
-    `window.__EYEDROPS_ENV__ = ${JSON.stringify({ GOOGLE_CLIENT_ID: clientId }, null, 2)};`,
+    `window.__EYEDROPS_ENV__ = ${JSON.stringify(envPayload, null, 2)};`,
     "",
   ].join("\n");
 
