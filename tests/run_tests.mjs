@@ -49,6 +49,14 @@ import {
 } from "../public/js/pwaInstall.js";
 import { createNavigationGuard } from "../public/js/navigationGuard.js";
 import { shouldShowAdsForScreen } from "../public/js/ads.js";
+import { encodeQrMatrix, renderQrSvg } from "../public/js/qr.js";
+import {
+  buildBackupJson,
+  buildShareUrl,
+  decodeSharePayload,
+  extractImportTokenFromHash,
+  parseBackupJson,
+} from "../public/js/backup.js";
 
 let passed = 0;
 async function test(name, fn) {
@@ -840,6 +848,42 @@ await test("AdSense 表示判定が対象画面・オンライン状態・設定
   assert.equal(shouldShowAdsForScreen("SCR-04", cfg, true), false);
   assert.equal(shouldShowAdsForScreen("SCR-01", cfg, false), false);
   assert.equal(shouldShowAdsForScreen("SCR-01", { adsenseClientId: "" }, true), false);
+});
+
+// 14. QRコード生成とJSON/URLバックアップ・復元の検証
+await test("QRコード生成とJSON/URLバックアップ・復元が往復できること", async () => {
+  // QR マトリクス生成（短文・長文）
+  const qrShort = encodeQrMatrix("https://hiroppe3rd.com/eyedrops/");
+  assert.equal(qrShort.size, 17 + 4 * qrShort.version);
+  assert.equal(qrShort.modules[0][0], 1); // 左上ファインダ
+  assert.equal(qrShort.modules[0][qrShort.size - 1], 1); // 右上ファインダ
+  assert.equal(qrShort.modules[qrShort.size - 1][0], 1); // 左下ファインダ
+
+  const svg = renderQrSvg("https://hiroppe3rd.com/eyedrops/#import=test123");
+  assert.ok(svg.startsWith("<svg "));
+  assert.ok(svg.includes("</svg>"));
+
+  // JSON バックアップ往復
+  const sampleData = {
+    schemaVersion: SCHEMA_VERSION,
+    routines: [createDefaultRoutine()],
+    voiceSettings: { voiceName: "Google 日本語", rate: 1.1 },
+    pendingResults: [{ executionId: "ex-1", routineName: "朝" }],
+  };
+  const json = buildBackupJson(sampleData);
+  const parsed = parseBackupJson(json);
+  assert.equal(parsed.routines.length, 1);
+  assert.equal(parsed.voiceSettings.rate, 1.1);
+  assert.equal(parsed.pendingResults.length, 1);
+
+  // 共有 URL 往復（未送信履歴は除外され、ルーティン・音声設定のみ復元）
+  const shareRes = await buildShareUrl(sampleData, "https://hiroppe3rd.com/eyedrops/");
+  assert.equal(shareRes.ok, true);
+  const token = extractImportTokenFromHash(new URL(shareRes.url).hash);
+  assert.ok(token);
+  const decoded = await decodeSharePayload(token);
+  assert.equal(decoded.routines.length, 1);
+  assert.equal(decoded.voiceSettings.rate, 1.1);
 });
 
 console.log(`\n全 ${passed} 件の検証テストが合格しました。`);

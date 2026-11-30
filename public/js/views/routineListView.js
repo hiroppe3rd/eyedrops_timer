@@ -90,6 +90,7 @@ export function renderRoutineListView(container, state, actions) {
   container.innerHTML = `
     <div class="view-header">
       <h1>ルーティン一覧</h1>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-open-backup">データ管理</button>
     </div>
     <div class="primary-cta-wrap" style="margin-top:0; margin-bottom:16px;">
       <button type="button" class="btn btn-primary btn-block" id="btn-new-routine">＋ 新規作成</button>
@@ -98,6 +99,11 @@ export function renderRoutineListView(container, state, actions) {
     ${listHtml}
     <div class="ad-slot-card" data-ad-placement="list" hidden></div>
   `;
+
+  // データ管理（バックアップ・復元）
+  container.querySelector("#btn-open-backup")?.addEventListener("click", () => {
+    actions.onOpenBackup?.();
+  });
 
   // 新規作成
   container.querySelector("#btn-new-routine")?.addEventListener("click", () => {

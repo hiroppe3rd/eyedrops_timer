@@ -19,6 +19,11 @@ import { renderTimerView } from "./views/timerView.js";
 import { renderCompleteView } from "./views/completeView.js";
 import { initPwaInstall } from "./pwaInstall.js";
 import { createNavigationGuard } from "./navigationGuard.js";
+import {
+  decodeSharePayload,
+  extractImportTokenFromHash,
+  openBackupModal,
+} from "./backup.js";
 
 const appContainer = document.getElementById("app");
 const initialData = loadAppData();
@@ -71,6 +76,27 @@ function navigateTo(screen, { historyMode = "push", meta = {} } = {}) {
   } else if (historyMode === "replace") {
     navigationGuard.replace(screen, meta);
   }
+  render();
+}
+
+/** インポートデータの適用 */
+function applyImportedData(imported, { preservePending = true } = {}) {
+  const nextRaw = {
+    schemaVersion: imported.schemaVersion ?? appState.data.schemaVersion,
+    routines: imported.routines,
+    voiceSettings: {
+      ...appState.data.voiceSettings,
+      ...(imported.voiceSettings || {}),
+    },
+    pendingResults: preservePending
+      ? appState.data.pendingResults
+      : Array.isArray(imported.pendingResults)
+        ? imported.pendingResults
+        : [],
+  };
+  saveAppData(nextRaw);
+  appState.data = loadAppData();
+  speech.updateSettings(appState.data.voiceSettings);
   render();
 }
 
@@ -131,6 +157,14 @@ function render() {
       onTogglePendingDetails: () => {
         appState.pendingExpanded = !appState.pendingExpanded;
         render();
+      },
+      onOpenBackup: () => {
+        openBackupModal({
+          data: appState.data,
+          onImportData: (imported, opts) => {
+            applyImportedData(imported, opts);
+          },
+        });
       },
       onDeletePending: (pendingResult) => {
         if (!pendingResult) return;
@@ -338,8 +372,21 @@ function render() {
 }
 
 // 初期描画
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   initPwaInstall();
   navigationGuard.init("SCR-01");
   render();
+
+  const importToken = extractImportTokenFromHash(location.hash);
+  if (importToken) {
+    history.replaceState(null, "", `${location.pathname}${location.search}`);
+    try {
+      const imported = await decodeSharePayload(importToken);
+      if (window.confirm(`共有リンクから ${imported.routines.length} 件のルーティンと音声設定を取り込みますか？（現在のルーティンは上書きされます）`)) {
+        applyImportedData(imported, { preservePending: true });
+      }
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : "共有データの読み込みに失敗しました。");
+    }
+  }
 });
