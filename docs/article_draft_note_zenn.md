@@ -8,7 +8,7 @@
 
 こうした日々のストレスをなくすために、ブラウザーですぐ使える Web アプリ **「点眼タイマー」** を公開しました。
 
-**URL**: https://hiroppe3rd.co99.win/eyedrops/
+**URL**: https://hiroppe3rd.com/eyedrops/
 
 ---
 
@@ -42,7 +42,7 @@
 
 ## 使い方（3ステップ）
 
-1. **[点眼タイマー](https://hiroppe3rd.co99.win/eyedrops/) を開く**
+1. **[点眼タイマー](https://hiroppe3rd.com/eyedrops/) を開く**
 2. **「新しいルーティン」から、点眼する薬と時間（閉眼・待機）を登録する**
 3. **「開始」を押して、あとは音声ガイドに沿って点眼するだけ**
 

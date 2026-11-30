@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://hiroppe3rd.co99.win/eyedrops/sitemap.xml
+Sitemap: https://hiroppe3rd.com/eyedrops/sitemap.xml
