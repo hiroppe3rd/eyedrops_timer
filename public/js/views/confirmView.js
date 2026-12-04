@@ -1,5 +1,12 @@
 // SCR-03: 開始前確認・音声設定画面
-import { STEP_TYPES, calcRoutineTotalSeconds, calcWaitRemainderSeconds, escapeHtml, formatDuration } from "../models.js";
+import {
+  AMBIENT_SOUNDS,
+  STEP_TYPES,
+  calcRoutineTotalSeconds,
+  calcWaitRemainderSeconds,
+  escapeHtml,
+  formatDuration,
+} from "../models.js";
 import { VOICE_RATES, resolvePreferredVoice } from "../speech.js";
 
 /** 開始前確認・音声設定画面の描画 */
@@ -68,7 +75,7 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
       </section>
 
       <section class="card">
-        <h2 style="margin-top:0; font-size:1.08rem;">音声ガイド設定</h2>
+        <h2 style="margin-top:0; font-size:1.08rem;">音声ガイド・環境音設定</h2>
         <div class="form-group">
           <label class="field-label" for="voice-select">音声</label>
           <select id="voice-select" class="select-input" ${voices.length === 0 ? "disabled" : ""}>
@@ -79,6 +86,25 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
         <div class="form-group">
           <span class="field-label">読み上げ速度</span>
           <div class="rate-btn-group">${ratesHtml}</div>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="rng-voice-vol">ガイド音声音量 (${Math.round((currentSettings.voiceVolume ?? 1.0) * 100)}%)</label>
+          <input type="range" id="rng-voice-vol" min="0" max="1" step="0.05" value="${currentSettings.voiceVolume ?? 1.0}">
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="sel-ambient-sound">環境音（BGM）</label>
+          <select id="sel-ambient-sound" class="select-input">
+            ${AMBIENT_SOUNDS.map(
+              (a) => `<option value="${a.id}" ${(currentSettings.ambientSound || "none") === a.id ? "selected" : ""}>${escapeHtml(a.label)}</option>`
+            ).join("")}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="rng-ambient-vol">環境音音量 (${Math.round((currentSettings.ambientVolume ?? 0.35) * 100)}%)</label>
+          <input type="range" id="rng-ambient-vol" min="0" max="1" step="0.05" value="${currentSettings.ambientVolume ?? 0.35}">
         </div>
 
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -115,6 +141,28 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
         actions.onUpdateVoiceSettings({ rate });
         renderContent();
       });
+    });
+
+    container.querySelector("#rng-voice-vol")?.addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      currentSettings = { ...currentSettings, voiceVolume: val };
+      const label = container.querySelector("label[for='rng-voice-vol']");
+      if (label) label.textContent = `ガイド音声音量 (${Math.round(val * 100)}%)`;
+      actions.onUpdateVoiceSettings({ voiceVolume: val });
+    });
+
+    container.querySelector("#sel-ambient-sound")?.addEventListener("change", (e) => {
+      const val = e.target.value;
+      currentSettings = { ...currentSettings, ambientSound: val };
+      actions.onUpdateVoiceSettings({ ambientSound: val });
+    });
+
+    container.querySelector("#rng-ambient-vol")?.addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      currentSettings = { ...currentSettings, ambientVolume: val };
+      const label = container.querySelector("label[for='rng-ambient-vol']");
+      if (label) label.textContent = `環境音音量 (${Math.round(val * 100)}%)`;
+      actions.onUpdateVoiceSettings({ ambientVolume: val });
     });
 
     container.querySelector("#btn-voice-test")?.addEventListener("click", () => {

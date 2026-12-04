@@ -10,6 +10,9 @@ function createInitialData() {
     voiceSettings: {
       voiceName: "Google 日本語",
       rate: 1.0,
+      voiceVolume: 1.0,
+      ambientSound: "none",
+      ambientVolume: 0.35,
     },
     pendingResults: [],
   };

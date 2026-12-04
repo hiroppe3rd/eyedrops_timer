@@ -61,6 +61,7 @@ export class SpeechGuideController {
   constructor(initialSettings = {}) {
     this.voiceName = initialSettings.voiceName || "Google 日本語";
     this.rate = Number(initialSettings.rate) || 1.0;
+    this.voiceVolume = clampVolume(initialSettings.voiceVolume, 1.0);
     this.audioCtx = null;
     this.onSubtitle = null;
   }
@@ -75,9 +76,10 @@ export class SpeechGuideController {
     return sortVoicesForJa(voices);
   }
 
-  updateSettings({ voiceName, rate }) {
+  updateSettings({ voiceName, rate, voiceVolume }) {
     if (voiceName !== undefined) this.voiceName = voiceName;
     if (rate !== undefined) this.rate = Number(rate) || 1.0;
+    if (voiceVolume !== undefined) this.voiceVolume = clampVolume(voiceVolume, 1.0);
   }
 
   /** ユーザー操作イベント内で音声合成とAudioContextをアンロック */
@@ -131,6 +133,7 @@ export class SpeechGuideController {
       utter.lang = targetVoice?.lang || "ja-JP";
       if (targetVoice) utter.voice = targetVoice;
       utter.rate = this.rate;
+      utter.volume = this.voiceVolume;
       utter.onerror = () => {
         this.playBeep(fallbackTone);
       };
@@ -153,6 +156,7 @@ export class SpeechGuideController {
 
   /** Web Audio API による簡易ビープ音 */
   playBeep(kind = "tick") {
+    if (this.voiceVolume <= 0) return;
     if (!this.audioCtx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
@@ -181,7 +185,7 @@ export class SpeechGuideController {
         noteGain.connect(this.audioCtx.destination);
         const startAt = now + delay;
         noteOsc.frequency.setValueAtTime(freq, startAt);
-        noteGain.gain.setValueAtTime(0.12, startAt);
+        noteGain.gain.setValueAtTime(0.12 * this.voiceVolume, startAt);
         noteGain.gain.exponentialRampToValueAtTime(0.001, startAt + dur);
         noteOsc.start(startAt);
         noteOsc.stop(startAt + dur);
@@ -196,19 +200,19 @@ export class SpeechGuideController {
 
     if (kind === "complete") {
       osc.frequency.setValueAtTime(880, now);
-      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.setValueAtTime(0.12 * this.voiceVolume, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
       osc.start(now);
       osc.stop(now + 0.28);
     } else if (kind === "start") {
       osc.frequency.setValueAtTime(660, now);
-      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.setValueAtTime(0.1 * this.voiceVolume, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
       osc.start(now);
       osc.stop(now + 0.18);
     } else {
       osc.frequency.setValueAtTime(520, now);
-      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.setValueAtTime(0.08 * this.voiceVolume, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
       osc.start(now);
       osc.stop(now + 0.1);
@@ -256,4 +260,10 @@ export function buildRoutineCompleteSpeech(routine) {
     return `${name}が完了しました。目を開けて大丈夫です。おつかれさまでした。`;
   }
   return "ルーティンが完了しました。目を開けて大丈夫です。おつかれさまでした。";
+}
+
+function clampVolume(value, fallback) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(1, Math.max(0, num));
 }

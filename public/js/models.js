@@ -31,6 +31,15 @@ export const DURATION_TEMPLATES = [
   { label: "10分", seconds: 600 },
 ];
 
+export const AMBIENT_SOUNDS = [
+  { id: "none", label: "無音" },
+  { id: "rain", label: "雨音" },
+  { id: "bonfire", label: "焚き火" },
+  { id: "forest", label: "森の風" },
+  { id: "stream", label: "川のせせらぎ" },
+  { id: "whitenoise", label: "ホワイトノイズ" },
+];
+
 // 定義済みの点眼薬テンプレート
 export const MEDICATION_TEMPLATES = [
   {

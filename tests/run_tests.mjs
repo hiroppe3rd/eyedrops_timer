@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import {
+  AMBIENT_SOUNDS,
   DURATION_TEMPLATES,
   MEDICATION_TEMPLATES,
   STEP_TYPES,
@@ -23,6 +24,7 @@ import {
   validateRoutine,
 } from "../public/js/models.js";
 import { SCHEMA_VERSION, loadAppData, saveAppData } from "../public/js/storage.js";
+import { AmbientAudioController } from "../public/js/audio.js";
 import { buildExecutionQueue, createTimerRunner, formatClock } from "../public/js/timerEngine.js";
 import {
   SpeechGuideController,
@@ -884,6 +886,54 @@ await test("QRコード生成とJSON/URLバックアップ・復元が往復で�
   const decoded = await decodeSharePayload(token);
   assert.equal(decoded.routines.length, 1);
   assert.equal(decoded.voiceSettings.rate, 1.1);
+});
+
+// 15. 点眼タイマーの環境音・ガイド音声音量制御の検証
+await test("点眼タイマーの環境音設定・ガイド音声音量制御が機能すること", () => {
+  assert.ok(AMBIENT_SOUNDS.some((s) => s.id === "rain"));
+
+  const initial = loadAppData();
+  assert.equal(initial.voiceSettings.voiceVolume, 1.0);
+  assert.equal(initial.voiceSettings.ambientSound, "none");
+  assert.equal(initial.voiceSettings.ambientVolume, 0.35);
+
+  const audio = new AmbientAudioController({ ambientSound: "bonfire", ambientVolume: 1.2 });
+  assert.equal(audio.ambientSound, "bonfire");
+  assert.equal(audio.ambientVolume, 1.0);
+  audio.updateSettings({ ambientSound: "forest", ambientVolume: 0.5 });
+  assert.equal(audio.ambientSound, "forest");
+  assert.equal(audio.ambientVolume, 0.5);
+
+  const spoken = [];
+  const origWindow = globalThis.window;
+  const origUtterance = globalThis.SpeechSynthesisUtterance;
+  globalThis.SpeechSynthesisUtterance = class {
+    constructor(text) {
+      this.text = text;
+      this.volume = 1;
+    }
+  };
+  globalThis.window = {
+    speechSynthesis: {
+      getVoices: () => [],
+      cancel: () => {},
+      speak: (u) => spoken.push(u),
+    },
+  };
+
+  try {
+    const speech = new SpeechGuideController({ voiceVolume: 0.55 });
+    assert.equal(speech.voiceVolume, 0.55);
+    speech.speak("点眼テスト");
+    assert.equal(spoken.length, 1);
+    assert.equal(spoken[0].volume, 0.55);
+
+    speech.updateSettings({ voiceVolume: -0.5 });
+    assert.equal(speech.voiceVolume, 0);
+  } finally {
+    globalThis.window = origWindow;
+    globalThis.SpeechSynthesisUtterance = origUtterance;
+  }
 });
 
 console.log(`\n全 ${passed} 件の検証テストが合格しました。`);

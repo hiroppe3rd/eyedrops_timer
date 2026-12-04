@@ -1123,3 +1123,57 @@ body {
 .seo-info-links a:hover {
   text-decoration: underline;
 }
+
+/* タイマー実行中の音量・環境音アコーディオン */
+.timer-audio-accordion {
+  margin-top: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  text-align: left;
+}
+
+.timer-audio-summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.timer-audio-summary::-webkit-details-marker {
+  display: none;
+}
+
+.timer-audio-summary::after {
+  content: "▼";
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.timer-audio-accordion[open] .timer-audio-summary::after {
+  transform: rotate(180deg);
+}
+
+.timer-audio-body {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+
+.timer-audio-body .form-group {
+  margin-bottom: 0;
+}
+
+.timer-audio-body input[type="range"] {
+  width: 100%;
+  accent-color: var(--primary);
+}

@@ -1,5 +1,5 @@
 // SCR-04: タイマー実行画面
-import { STEP_TYPES, escapeHtml } from "../models.js";
+import { AMBIENT_SOUNDS, STEP_TYPES, escapeHtml } from "../models.js";
 import {
   WakeLockController,
   buildExecutionQueue,
@@ -8,7 +8,7 @@ import {
 } from "../timerEngine.js";
 
 /** タイマー実行画面の描画と制御 */
-export function renderTimerView(container, routine, actions) {
+export function renderTimerView(container, routine, actions, voiceSettings = {}) {
   const queue = buildExecutionQueue(routine);
 
   if (queue.length === 0) {
@@ -64,6 +64,29 @@ export function renderTimerView(container, routine, actions) {
         <button type="button" class="btn btn-danger btn-block" id="btn-abort">一覧へ戻る（中断）</button>
       </div>
     </section>
+
+    <details class="timer-audio-accordion" id="timer-audio-accordion">
+      <summary class="timer-audio-summary">🔊 音量・環境音調整</summary>
+      <div class="timer-audio-body">
+        <div class="form-group">
+          <label class="field-label" for="timer-sel-ambient-sound">環境音（BGM）</label>
+          <select id="timer-sel-ambient-sound" class="select-input">
+            ${AMBIENT_SOUNDS.map(
+              (a) =>
+                `<option value="${a.id}" ${(voiceSettings?.ambientSound || "none") === a.id ? "selected" : ""}>${escapeHtml(a.label)}</option>`
+            ).join("")}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="timer-rng-ambient-vol">環境音音量 (${Math.round((voiceSettings?.ambientVolume ?? 0.35) * 100)}%)</label>
+          <input type="range" id="timer-rng-ambient-vol" min="0" max="1" step="0.05" value="${voiceSettings?.ambientVolume ?? 0.35}">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="timer-rng-voice-vol">ガイド音声音量 (${Math.round((voiceSettings?.voiceVolume ?? 1.0) * 100)}%)</label>
+          <input type="range" id="timer-rng-voice-vol" min="0" max="1" step="0.05" value="${voiceSettings?.voiceVolume ?? 1.0}">
+        </div>
+      </div>
+    </details>
   `;
 
   const medProgressEl = container.querySelector("#timer-med-progress");
@@ -103,6 +126,7 @@ export function renderTimerView(container, routine, actions) {
   });
 
   let previousStep = null;
+  let currentIsPaused = false;
 
   const updateGuideBanner = (step) => {
     if (!guideBannerEl) return;
@@ -139,6 +163,7 @@ export function renderTimerView(container, routine, actions) {
       actions.onStepStart?.(step, prev);
     },
     onTick: ({ remainingSec, progress, isPaused }) => {
+      currentIsPaused = isPaused;
       if (clockEl) clockEl.textContent = formatClock(remainingSec);
       if (progressFillEl) progressFillEl.style.width = `${Math.round(progress * 100)}%`;
       if (runningControlsEl) runningControlsEl.hidden = isPaused;
@@ -190,6 +215,7 @@ export function renderTimerView(container, routine, actions) {
   container.querySelector("#btn-resume")?.addEventListener("click", () => {
     wakeLock.acquire();
     runner.resume();
+    actions.onResume?.();
   });
 
   container.querySelector("#btn-skip")?.addEventListener("click", () => {
@@ -200,6 +226,24 @@ export function renderTimerView(container, routine, actions) {
     previousStep = null;
     wakeLock.acquire();
     runner.restart();
+    actions.onRestart?.();
+  });
+
+  // タイマー実行中の音量・環境音リアルタイム調整
+  container.querySelector("#timer-sel-ambient-sound")?.addEventListener("change", (e) => {
+    actions.onUpdateVoiceSettings?.({ ambientSound: e.target.value }, { isRunning: !currentIsPaused });
+  });
+  container.querySelector("#timer-rng-ambient-vol")?.addEventListener("input", (e) => {
+    const val = Number(e.target.value);
+    const label = container.querySelector("label[for='timer-rng-ambient-vol']");
+    if (label) label.textContent = `環境音音量 (${Math.round(val * 100)}%)`;
+    actions.onUpdateVoiceSettings?.({ ambientVolume: val }, { isRunning: !currentIsPaused });
+  });
+  container.querySelector("#timer-rng-voice-vol")?.addEventListener("input", (e) => {
+    const val = Number(e.target.value);
+    const label = container.querySelector("label[for='timer-rng-voice-vol']");
+    if (label) label.textContent = `ガイド音声音量 (${Math.round(val * 100)}%)`;
+    actions.onUpdateVoiceSettings?.({ voiceVolume: val }, { isRunning: !currentIsPaused });
   });
 
   container.querySelector("#btn-abort")?.addEventListener("click", () => {

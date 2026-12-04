@@ -6,6 +6,7 @@ import {
   removePendingResult,
 } from "./models.js";
 import { loadAppData, saveAppData } from "./storage.js";
+import { AmbientAudioController } from "./audio.js";
 import {
   SpeechGuideController,
   buildRoutineCompleteSpeech,
@@ -28,6 +29,7 @@ import {
 const appContainer = document.getElementById("app");
 const initialData = loadAppData();
 const speech = new SpeechGuideController(initialData.voiceSettings);
+const audio = new AmbientAudioController(initialData.voiceSettings);
 
 const appState = {
   data: initialData,
@@ -54,6 +56,7 @@ const navigationGuard = createNavigationGuard({
   onNavigate: (screen, state) => {
     if (appState.currentScreen === "SCR-04") {
       speech.cancel();
+      audio.stopAmbient();
     }
     if (screen === "SCR-02" && !appState.editingRoutine) {
       appState.currentScreen = "SCR-01";
@@ -97,6 +100,7 @@ function applyImportedData(imported, { preservePending = true } = {}) {
   saveAppData(nextRaw);
   appState.data = loadAppData();
   speech.updateSettings(appState.data.voiceSettings);
+  audio.updateSettings(appState.data.voiceSettings);
   render();
 }
 
@@ -255,9 +259,11 @@ function render() {
             ...patch,
           };
           speech.updateSettings(appState.data.voiceSettings);
+          audio.updateSettings(appState.data.voiceSettings);
           saveAppData(appState.data);
         },
         onStart: () => {
+          audio.unlock();
           navigateTo("SCR-04", { meta: { routineId: appState.selectedRoutineId } });
         },
       }
@@ -277,12 +283,25 @@ function render() {
       message: "タイマーを実行中です。中断して移動しますか？",
       meta: { routineId: appState.selectedRoutineId },
     });
+    audio.startAmbient();
     const timerCleanup = renderTimerView(appContainer, routine, {
       bindActiveChecker: (fn) => {
         isTimerActive = fn;
       },
       bindSubtitle: (fn) => {
         speech.onSubtitle = fn;
+      },
+      onUpdateVoiceSettings: (patch, { isRunning } = {}) => {
+        appState.data.voiceSettings = {
+          ...appState.data.voiceSettings,
+          ...patch,
+        };
+        speech.updateSettings(appState.data.voiceSettings);
+        audio.updateSettings(appState.data.voiceSettings);
+        if (isRunning && patch.ambientSound && patch.ambientSound !== "none" && !audio._ambientNodes) {
+          audio.startAmbient();
+        }
+        saveAppData(appState.data);
       },
       onStepStart: (step, prevStep) => {
         // 5秒未満の短い工程は開始読み上げを省きカウントダウンを優先
@@ -308,6 +327,13 @@ function render() {
       },
       onPause: () => {
         speech.cancel();
+        audio.stopAmbient();
+      },
+      onResume: () => {
+        audio.startAmbient();
+      },
+      onRestart: () => {
+        audio.startAmbient();
       },
       onSkip: () => {
         speech.cancel();
@@ -315,10 +341,12 @@ function render() {
       onAbort: () => {
         speech.cancel();
         speech.onSubtitle = null;
+        audio.stopAmbient();
         navigateTo("SCR-01", { historyMode: "replace" });
       },
       onComplete: (result) => {
         speech.onSubtitle = null;
+        audio.stopAmbient();
         speech.speak(buildRoutineCompleteSpeech(routine), {
           interrupt: false,
           fallbackTone: "routineComplete",
@@ -329,9 +357,10 @@ function render() {
         appState.latestResult = result;
         navigateTo("SCR-05", { historyMode: "replace" });
       },
-    });
+    }, appState.data.voiceSettings);
     appState.cleanupCurrentView = () => {
       speech.onSubtitle = null;
+      audio.stopAmbient();
       timerCleanup();
     };
     return;
