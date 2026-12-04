@@ -1297,3 +1297,65 @@ body {
   gap: 8px;
   margin-top: 10px;
 }
+
+/* 開始前確認画面アコーディオン・Sticky CTA */
+.confirm-accordion-summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 22px;
+  position: relative;
+}
+
+.confirm-accordion-summary::-webkit-details-marker {
+  display: none;
+}
+
+.confirm-accordion-summary::after {
+  content: "▼";
+  position: absolute;
+  right: 0;
+  top: 4px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.confirm-accordion[open] .confirm-accordion-summary::after {
+  transform: rotate(180deg);
+}
+
+.confirm-accordion-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.confirm-summary-text {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.confirm-accordion[open] .confirm-summary-text {
+  display: none;
+}
+
+.confirm-accordion-body {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.primary-cta-wrap.sticky-cta {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  padding-top: 6px;
+}
+
+.primary-cta-wrap.sticky-cta .btn {
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+}

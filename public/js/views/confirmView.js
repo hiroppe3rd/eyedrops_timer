@@ -14,6 +14,18 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
   const totalSec = calcRoutineTotalSeconds(routine);
   let currentSettings = { ...voiceSettings };
   let isPreviewingAmbient = false;
+  let isAccordionOpen = !currentSettings.hasStartedOnce;
+
+  const formatSummaryText = () => {
+    const voiceShort = (currentSettings.voiceName || "既定音声").split(" ")[0];
+    const rate = Number(currentSettings.rate) || 1.0;
+    const voiceVol = Math.round((currentSettings.voiceVolume ?? 1.0) * 100);
+    const ambientId = currentSettings.ambientSound || "none";
+    const ambientLabel = AMBIENT_SOUNDS.find((a) => a.id === ambientId)?.label || "無音";
+    const ambientVol = Math.round((currentSettings.ambientVolume ?? 0.35) * 100);
+    const ambientPart = ambientId === "none" ? ambientLabel : `${ambientLabel} (${ambientVol}%)`;
+    return `音声: ${voiceShort} (${rate}x・${voiceVol}%) ／ 環境音: ${ambientPart}`;
+  };
 
   const stopAmbientPreview = () => {
     if (!isPreviewingAmbient) return;
@@ -83,49 +95,54 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
         <p class="muted-text" style="margin:10px 0 0; font-size:0.84rem;">※ 点眼方法や間隔について医師・薬剤師の指示がある場合は、そちらを優先してください。</p>
       </section>
 
-      <section class="card">
-        <h2 style="margin-top:0; font-size:1.08rem;">音声ガイド・環境音設定</h2>
-        <div class="form-group">
-          <label class="field-label" for="voice-select">音声</label>
-          <select id="voice-select" class="select-input" ${voices.length === 0 ? "disabled" : ""}>
-            ${voiceOptionsHtml}
-          </select>
-        </div>
-
-        <div class="form-group">
-          <span class="field-label">読み上げ速度</span>
-          <div class="rate-btn-group">${ratesHtml}</div>
-        </div>
-
-        <div class="form-group">
-          <label class="field-label" for="rng-voice-vol">ガイド音声音量 (${Math.round((currentSettings.voiceVolume ?? 1.0) * 100)}%)</label>
-          <input type="range" id="rng-voice-vol" min="0" max="1" step="0.05" value="${currentSettings.voiceVolume ?? 1.0}">
-        </div>
-
-        <div class="form-group">
-          <label class="field-label" for="sel-ambient-sound">環境音（BGM）</label>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <select id="sel-ambient-sound" class="select-input" style="flex:1;">
-              ${AMBIENT_SOUNDS.map(
-                (a) => `<option value="${a.id}" ${(currentSettings.ambientSound || "none") === a.id ? "selected" : ""}>${escapeHtml(a.label)}</option>`
-              ).join("")}
+      <details class="card confirm-accordion" id="confirm-audio-accordion" ${isAccordionOpen ? "open" : ""}>
+        <summary class="confirm-accordion-summary">
+          <span class="confirm-accordion-title">音声ガイド・環境音設定</span>
+          <span class="confirm-summary-text" id="summary-voice-ambient">${escapeHtml(formatSummaryText())}</span>
+        </summary>
+        <div class="confirm-accordion-body">
+          <div class="form-group">
+            <label class="field-label" for="voice-select">音声</label>
+            <select id="voice-select" class="select-input" ${voices.length === 0 ? "disabled" : ""}>
+              ${voiceOptionsHtml}
             </select>
-            <button type="button" class="btn btn-secondary" id="btn-test-ambient" ${(currentSettings.ambientSound || "none") === "none" ? "disabled" : ""}>${isPreviewingAmbient ? "停止" : "試聴"}</button>
+          </div>
+
+          <div class="form-group">
+            <span class="field-label">読み上げ速度</span>
+            <div class="rate-btn-group">${ratesHtml}</div>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="rng-voice-vol">ガイド音声音量 (${Math.round((currentSettings.voiceVolume ?? 1.0) * 100)}%)</label>
+            <input type="range" id="rng-voice-vol" min="0" max="1" step="0.05" value="${currentSettings.voiceVolume ?? 1.0}">
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="sel-ambient-sound">環境音（BGM）</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <select id="sel-ambient-sound" class="select-input" style="flex:1;">
+                ${AMBIENT_SOUNDS.map(
+                  (a) => `<option value="${a.id}" ${(currentSettings.ambientSound || "none") === a.id ? "selected" : ""}>${escapeHtml(a.label)}</option>`
+                ).join("")}
+              </select>
+              <button type="button" class="btn btn-secondary" id="btn-test-ambient" ${(currentSettings.ambientSound || "none") === "none" ? "disabled" : ""}>${isPreviewingAmbient ? "停止" : "試聴"}</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="rng-ambient-vol">環境音音量 (${Math.round((currentSettings.ambientVolume ?? 0.35) * 100)}%)</label>
+            <input type="range" id="rng-ambient-vol" min="0" max="1" step="0.05" value="${currentSettings.ambientVolume ?? 0.35}">
+          </div>
+
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" id="btn-voice-test">🔊 音声テスト</button>
+            <span class="muted-text" id="voice-test-status"></span>
           </div>
         </div>
+      </details>
 
-        <div class="form-group">
-          <label class="field-label" for="rng-ambient-vol">環境音音量 (${Math.round((currentSettings.ambientVolume ?? 0.35) * 100)}%)</label>
-          <input type="range" id="rng-ambient-vol" min="0" max="1" step="0.05" value="${currentSettings.ambientVolume ?? 0.35}">
-        </div>
-
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-secondary" id="btn-voice-test">🔊 音声テスト</button>
-          <span class="muted-text" id="voice-test-status"></span>
-        </div>
-      </section>
-
-      <div class="primary-cta-wrap">
+      <div class="primary-cta-wrap sticky-cta">
         <button type="button" class="btn btn-primary btn-block" id="btn-start-timer">タイマーを開始する</button>
       </div>
     `;
@@ -133,7 +150,17 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
     bindEvents(voices);
   };
 
+  const updateSummary = () => {
+    const el = container.querySelector("#summary-voice-ambient");
+    if (el) el.textContent = formatSummaryText();
+  };
+
   const bindEvents = (voices) => {
+    const accordion = container.querySelector("#confirm-audio-accordion");
+    accordion?.addEventListener("toggle", () => {
+      isAccordionOpen = accordion.open;
+    });
+
     container.querySelector("#btn-back-list")?.addEventListener("click", () => {
       stopAmbientPreview();
       speech.cancel();
@@ -144,6 +171,7 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
     voiceSelect?.addEventListener("change", () => {
       const selected = voiceSelect.value;
       currentSettings = { ...currentSettings, voiceName: selected };
+      updateSummary();
       actions.onUpdateVoiceSettings({ voiceName: selected });
     });
 
@@ -161,6 +189,7 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
       currentSettings = { ...currentSettings, voiceVolume: val };
       const label = container.querySelector("label[for='rng-voice-vol']");
       if (label) label.textContent = `ガイド音声音量 (${Math.round(val * 100)}%)`;
+      updateSummary();
       actions.onUpdateVoiceSettings({ voiceVolume: val });
     });
 
@@ -170,6 +199,7 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
       if (btnTestAmbient) btnTestAmbient.disabled = val === "none";
       if (val === "none") stopAmbientPreview();
       currentSettings = { ...currentSettings, ambientSound: val };
+      updateSummary();
       actions.onUpdateVoiceSettings({ ambientSound: val });
     });
 
@@ -189,6 +219,7 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
       currentSettings = { ...currentSettings, ambientVolume: val };
       const label = container.querySelector("label[for='rng-ambient-vol']");
       if (label) label.textContent = `環境音音量 (${Math.round(val * 100)}%)`;
+      updateSummary();
       actions.onUpdateVoiceSettings({ ambientVolume: val });
     });
 

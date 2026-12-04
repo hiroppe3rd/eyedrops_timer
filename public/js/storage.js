@@ -13,6 +13,7 @@ function createInitialData() {
       voiceVolume: 1.0,
       ambientSound: "none",
       ambientVolume: 0.35,
+      hasStartedOnce: false,
     },
     routineLogs: [],
     pendingResults: [],

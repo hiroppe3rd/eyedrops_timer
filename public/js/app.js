@@ -293,6 +293,13 @@ function render() {
           saveAppData(appState.data);
         },
         onStart: () => {
+          if (!appState.data.voiceSettings.hasStartedOnce) {
+            appState.data.voiceSettings = {
+              ...appState.data.voiceSettings,
+              hasStartedOnce: true,
+            };
+            saveAppData(appState.data);
+          }
           audio.unlock();
           navigateTo("SCR-04", { meta: { routineId: appState.selectedRoutineId } });
         },
