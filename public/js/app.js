@@ -18,6 +18,7 @@ import { renderRoutineEditView } from "./views/routineEditView.js";
 import { renderConfirmView } from "./views/confirmView.js";
 import { renderTimerView } from "./views/timerView.js";
 import { renderCompleteView } from "./views/completeView.js";
+import { renderHistoryView } from "./views/historyView.js";
 import { initPwaInstall } from "./pwaInstall.js";
 import { createNavigationGuard } from "./navigationGuard.js";
 import {
@@ -30,6 +31,9 @@ const appContainer = document.getElementById("app");
 const initialData = loadAppData();
 const speech = new SpeechGuideController(initialData.voiceSettings);
 const audio = new AmbientAudioController(initialData.voiceSettings);
+speech.onSpeakingChange = (speaking) => {
+  audio.setDucking(speaking);
+};
 
 const appState = {
   data: initialData,
@@ -96,12 +100,35 @@ function applyImportedData(imported, { preservePending = true } = {}) {
       : Array.isArray(imported.pendingResults)
         ? imported.pendingResults
         : [],
+    routineLogs: preservePending
+      ? appState.data.routineLogs
+      : Array.isArray(imported.routineLogs)
+        ? imported.routineLogs
+        : [],
   };
   saveAppData(nextRaw);
   appState.data = loadAppData();
   speech.updateSettings(appState.data.voiceSettings);
   audio.updateSettings(appState.data.voiceSettings);
   render();
+}
+
+function upsertRoutineLog(log) {
+  if (!log?.executionId) return;
+  const list = Array.isArray(appState.data.routineLogs) ? appState.data.routineLogs : [];
+  const exists = list.some((item) => item.executionId === log.executionId);
+  appState.data.routineLogs = exists
+    ? list.map((item) => (item.executionId === log.executionId ? { ...item, ...log } : item))
+    : [log, ...list];
+}
+
+function updateRoutineLogFields(executionId, patch) {
+  if (!executionId) return;
+  const list = Array.isArray(appState.data.routineLogs) ? appState.data.routineLogs : [];
+  appState.data.routineLogs = list.map((item) =>
+    item.executionId === executionId ? { ...item, ...patch } : item
+  );
+  saveAppData(appState.data);
 }
 
 /** ルーティン削除の共通処理 */
@@ -169,6 +196,9 @@ function render() {
             applyImportedData(imported, opts);
           },
         });
+      },
+      onOpenHistory: () => {
+        navigateTo("SCR-06");
       },
       onDeletePending: (pendingResult) => {
         if (!pendingResult) return;
@@ -266,7 +296,8 @@ function render() {
           audio.unlock();
           navigateTo("SCR-04", { meta: { routineId: appState.selectedRoutineId } });
         },
-      }
+      },
+      audio
     );
     return;
   }
@@ -351,7 +382,8 @@ function render() {
           interrupt: false,
           fallbackTone: "routineComplete",
         });
-        // 完了履歴を未保存状態で一時保存
+        // 完了履歴を実施ログと未送信リストに保存
+        upsertRoutineLog(result);
         appState.data.pendingResults.unshift(result);
         saveAppData(appState.data);
         appState.latestResult = result;
@@ -385,6 +417,7 @@ function render() {
             htmlLink,
           };
         }
+        updateRoutineLogFields(executionId, { calendarStatus: "saved", htmlLink });
         // 保存完了した履歴は未保存リストから除去
         appState.data.pendingResults = removePendingResult(appState.data.pendingResults, executionId);
         saveAppData(appState.data);
@@ -395,6 +428,35 @@ function render() {
         }
         appState.latestResult = null;
         navigateTo("SCR-01", { historyMode: "replace" });
+      },
+    });
+    return;
+  }
+
+  if (appState.currentScreen === "SCR-06") {
+    renderHistoryView(appContainer, appState, {
+      onBackHome: () => {
+        navigateTo("SCR-01", { historyMode: "replace" });
+      },
+      onOpenCalendar: (log) => {
+        appState.latestResult = log;
+        navigateTo("SCR-05");
+      },
+      onDeleteLog: (log) => {
+        if (!log?.executionId) return;
+        const label = formatDateTime(log.completedAt || log.startedAt) || "日時不明";
+        if (!window.confirm(`「${log.routineName || "点眼ルーティン"}」（${label}）の記録を削除しますか？`)) {
+          return;
+        }
+        appState.data.routineLogs = (appState.data.routineLogs || []).filter(
+          (item) => item.executionId !== log.executionId
+        );
+        appState.data.pendingResults = removePendingResult(
+          appState.data.pendingResults,
+          log.executionId
+        );
+        saveAppData(appState.data);
+        render();
       },
     });
   }

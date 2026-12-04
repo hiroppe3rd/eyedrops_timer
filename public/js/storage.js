@@ -14,6 +14,7 @@ function createInitialData() {
       ambientSound: "none",
       ambientVolume: 0.35,
     },
+    routineLogs: [],
     pendingResults: [],
   };
 }
@@ -93,6 +94,8 @@ function migrateData(data) {
       })
     : defaults.pendingResults;
 
+  const routineLogs = Array.isArray(data.routineLogs) ? data.routineLogs : defaults.routineLogs;
+
   return {
     schemaVersion: SCHEMA_VERSION,
     routines,
@@ -100,6 +103,7 @@ function migrateData(data) {
       ...defaults.voiceSettings,
       ...(data.voiceSettings || {}),
     },
+    routineLogs,
     pendingResults,
   };
 }

@@ -342,3 +342,82 @@ export function extractExistingMedications(routines) {
 
   return Array.from(map.values());
 }
+
+/** Date または ISO文字列からローカル日付キー（YYYY-MM-DD）を取得 */
+export function getLocalDateKey(dateInput = new Date()) {
+  const dt = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (Number.isNaN(dt.getTime())) return null;
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, "0");
+  const d = String(dt.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/** 日付キー（YYYY-MM-DD）を日数シフト */
+function shiftDateKey(dateKey, deltaDays) {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const dt = new Date(y, m - 1, d + deltaDays);
+  return getLocalDateKey(dt);
+}
+
+/** 点眼実施ログから今日の回数・統計・連続日数を集計 */
+export function calcRoutineStats(routineLogs, referenceDate = new Date()) {
+  const logs = Array.isArray(routineLogs) ? routineLogs : [];
+  const todayKey = getLocalDateKey(referenceDate);
+  let totalCount = 0;
+  let todayCount = 0;
+  const dailyMap = new Map();
+  const todayRoutineCounts = new Map();
+
+  for (const log of logs) {
+    if (!log) continue;
+    totalCount += 1;
+    const key = getLocalDateKey(log.completedAt || log.startedAt);
+    if (key) {
+      const prev = dailyMap.get(key) || { count: 0 };
+      dailyMap.set(key, { count: prev.count + 1 });
+      if (key === todayKey) {
+        todayCount += 1;
+        if (log.routineId) {
+          todayRoutineCounts.set(log.routineId, (todayRoutineCounts.get(log.routineId) || 0) + 1);
+        }
+      }
+    }
+  }
+
+  const yesterdayKey = shiftDateKey(todayKey, -1);
+  let currentStreak = 0;
+  let cursor = dailyMap.has(todayKey)
+    ? todayKey
+    : dailyMap.has(yesterdayKey)
+      ? yesterdayKey
+      : null;
+
+  while (cursor && dailyMap.has(cursor)) {
+    currentStreak += 1;
+    cursor = shiftDateKey(cursor, -1);
+  }
+
+  const sortedDays = Array.from(dailyMap.keys()).sort();
+  let bestStreak = 0;
+  let run = 0;
+  let prevDay = null;
+  for (const day of sortedDays) {
+    if (prevDay && shiftDateKey(prevDay, 1) === day) {
+      run += 1;
+    } else {
+      run = 1;
+    }
+    if (run > bestStreak) bestStreak = run;
+    prevDay = day;
+  }
+
+  return {
+    todayCount,
+    totalCount,
+    currentStreak,
+    bestStreak,
+    dailyMap,
+    todayRoutineCounts,
+  };
+}

@@ -10,6 +10,7 @@ import {
   MEDICATION_TEMPLATES,
   STEP_TYPES,
   appendMedicationsRemovingEmpty,
+  calcRoutineStats,
   calcRoutineTotalSeconds,
   calcWaitRemainderSeconds,
   cloneMedicationForAdd,
@@ -17,6 +18,7 @@ import {
   extractExistingMedications,
   formatDateTime,
   formatDuration,
+  getLocalDateKey,
   getStepLabel,
   normalizeRoutineSteps,
   parseDurationInput,
@@ -930,10 +932,39 @@ await test("点眼タイマーの環境音設定・ガイド音声音量制御�
 
     speech.updateSettings({ voiceVolume: -0.5 });
     assert.equal(speech.voiceVolume, 0);
+
+    // ダッキング連携
+    speech.onSpeakingChange = (speaking) => audio.setDucking(speaking);
+    spoken[0].onstart?.();
+    assert.equal(audio._isDucking, true);
+    spoken[0].onend?.();
+    assert.equal(audio._isDucking, false);
+    spoken[0].onstart?.();
+    speech.cancel();
+    assert.equal(audio._isDucking, false);
   } finally {
     globalThis.window = origWindow;
     globalThis.SpeechSynthesisUtterance = origUtterance;
   }
+});
+
+// 16. 点眼履歴・1日の点眼回数・連続日数の集計検証
+await test("点眼実施ログの保存と今日の回数・連続日数の集計ができること", () => {
+  const ref = new Date("2026-12-04T12:00:00+09:00");
+  const logs = [
+    { executionId: "e1", routineId: "rt_1", routineName: "朝", completedAt: "2026-12-04T08:00:00+09:00" },
+    { executionId: "e2", routineId: "rt_1", routineName: "朝", completedAt: "2026-12-04T11:30:00+09:00" },
+    { executionId: "e3", routineId: "rt_2", routineName: "夜", completedAt: "2026-12-03T21:00:00+09:00" },
+    { executionId: "e4", routineId: "rt_2", routineName: "夜", completedAt: "2026-12-01T21:00:00+09:00" },
+  ];
+  const stats = calcRoutineStats(logs, ref);
+  assert.equal(stats.todayCount, 2);
+  assert.equal(stats.totalCount, 4);
+  assert.equal(stats.currentStreak, 2);
+  assert.equal(stats.bestStreak, 2);
+  assert.equal(stats.todayRoutineCounts.get("rt_1"), 2);
+  assert.equal(stats.todayRoutineCounts.get("rt_2") ?? 0, 0);
+  assert.equal(getLocalDateKey(ref), "2026-12-04");
 });
 
 console.log(`\n全 ${passed} 件の検証テストが合格しました。`);

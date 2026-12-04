@@ -64,6 +64,7 @@ export class SpeechGuideController {
     this.voiceVolume = clampVolume(initialSettings.voiceVolume, 1.0);
     this.audioCtx = null;
     this.onSubtitle = null;
+    this.onSpeakingChange = null;
   }
 
   get isSpeechSupported() {
@@ -134,17 +135,26 @@ export class SpeechGuideController {
       if (targetVoice) utter.voice = targetVoice;
       utter.rate = this.rate;
       utter.volume = this.voiceVolume;
+      utter.onstart = () => {
+        this.onSpeakingChange?.(true);
+      };
+      utter.onend = () => {
+        this.onSpeakingChange?.(false);
+      };
       utter.onerror = () => {
+        this.onSpeakingChange?.(false);
         this.playBeep(fallbackTone);
       };
       window.speechSynthesis.speak(utter);
     } catch {
+      this.onSpeakingChange?.(false);
       this.playBeep(fallbackTone);
     }
   }
 
   /** 再生中の読み上げを停止 */
   cancel() {
+    this.onSpeakingChange?.(false);
     if (this.isSpeechSupported) {
       try {
         window.speechSynthesis.cancel();

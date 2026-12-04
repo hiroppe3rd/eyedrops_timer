@@ -1177,3 +1177,123 @@ body {
   width: 100%;
   accent-color: var(--primary);
 }
+
+/* 今日の実施サマリー・履歴・統計画面 */
+.today-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.today-count-pill {
+  margin-left: 6px;
+}
+
+.stats-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 560px) {
+  .stats-summary-grid.stats-4 {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 10px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.stat-value {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.stat-label {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.heatmap-grid {
+  display: grid;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 6px;
+}
+
+.heatmap-cell {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.heatmap-cell.level-1 {
+  background: rgba(2, 132, 199, 0.25);
+  border-color: rgba(2, 132, 199, 0.45);
+}
+
+.heatmap-cell.level-2 {
+  background: rgba(2, 132, 199, 0.55);
+  border-color: rgba(2, 132, 199, 0.75);
+}
+
+.heatmap-cell.level-3 {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.history-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-log-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.history-log-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.history-log-date {
+  font-size: 0.82rem;
+}
+
+.history-log-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge-duration {
+  font-weight: 700;
+  color: var(--primary);
+  font-size: 0.9rem;
+}
+
+.history-log-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}

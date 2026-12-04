@@ -10,10 +10,11 @@ const AMBIENT_GAIN_MAP = {
 };
 
 /** 環境音の実効ゲインを算出 */
-function calcAmbientTargetGain(soundId, volume) {
+function calcAmbientTargetGain(soundId, volume, isDucking = false) {
   const safeVol = clampVolume(volume, 0.35);
   const scale = AMBIENT_GAIN_MAP[soundId] ?? 0.9;
-  return safeVol * scale;
+  const duckScale = isDucking ? 0.38 : 1.0;
+  return safeVol * scale * duckScale;
 }
 
 /** 点眼タイマー用環境音コントローラー */
@@ -23,6 +24,7 @@ export class AmbientAudioController {
     this.ambientSound = initialSettings.ambientSound || "none";
     this.ambientVolume = clampVolume(initialSettings.ambientVolume, 0.35);
     this._ambientNodes = null;
+    this._isDucking = false;
   }
 
   updateSettings(patch = {}) {
@@ -37,11 +39,25 @@ export class AmbientAudioController {
       this.ambientVolume = clampVolume(patch.ambientVolume, 0.35);
       if (this._ambientNodes?.masterGain && this.audioCtx) {
         this._ambientNodes.masterGain.gain.setTargetAtTime(
-          calcAmbientTargetGain(this.ambientSound, this.ambientVolume),
+          calcAmbientTargetGain(this.ambientSound, this.ambientVolume, this._isDucking),
           this.audioCtx.currentTime,
           0.1
         );
       }
+    }
+  }
+
+  /** ガイド音声発話中の環境音ダッキング制御 */
+  setDucking(isDucking) {
+    const next = Boolean(isDucking);
+    if (this._isDucking === next) return;
+    this._isDucking = next;
+    if (this._ambientNodes?.masterGain && this.audioCtx) {
+      this._ambientNodes.masterGain.gain.setTargetAtTime(
+        calcAmbientTargetGain(this.ambientSound, this.ambientVolume, this._isDucking),
+        this.audioCtx.currentTime,
+        next ? 0.12 : 0.35
+      );
     }
   }
 
@@ -99,71 +115,146 @@ export class AmbientAudioController {
     source.buffer = noiseBuffer;
     source.loop = true;
 
-    const filter = ctx.createBiquadFilter();
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
     const masterGain = ctx.createGain();
+    const targetGain = calcAmbientTargetGain(soundId, volume, this._isDucking);
+    masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    masterGain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 0.8);
+    masterGain.connect(ctx.destination);
 
-    if (soundId === "rain") {
-      filter.type = "bandpass";
-      filter.frequency.value = 1100;
-      filter.Q.value = 0.6;
-      lfo.frequency.value = 0.12;
-      lfoGain.gain.value = 150;
-    } else if (soundId === "bonfire") {
+    const sources = [source];
+    const lfos = [];
+
+    if (soundId === "bonfire") {
+      // 焚き火: 低い炎の揺らぎ + パチパチ音（クラックル）の2層構成
+      const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
       filter.frequency.value = 420;
       filter.Q.value = 1.2;
+
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
       lfo.frequency.value = 0.45;
       lfoGain.gain.value = 120;
-    } else if (soundId === "forest") {
-      filter.type = "bandpass";
-      filter.frequency.value = 520;
-      filter.Q.value = 0.9;
-      lfo.frequency.value = 0.08;
-      lfoGain.gain.value = 220;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+
+      source.connect(filter);
+      filter.connect(masterGain);
+      lfos.push(lfo);
+
+      // パチパチ音用のスパースなインパルスバッファ
+      const crackleBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const crackleData = crackleBuffer.getChannelData(0);
+      const crackleCount = 14;
+      for (let c = 0; c < crackleCount; c += 1) {
+        const startIdx = Math.floor(Math.random() * (bufferSize - 800));
+        const len = Math.floor(ctx.sampleRate * (0.006 + Math.random() * 0.015));
+        const amp = 0.25 + Math.random() * 0.55;
+        for (let j = 0; j < len && startIdx + j < bufferSize; j += 1) {
+          const env = Math.exp(-j / (len * 0.25));
+          crackleData[startIdx + j] = (Math.random() * 2 - 1) * amp * env;
+        }
+      }
+      const crackleSrc = ctx.createBufferSource();
+      crackleSrc.buffer = crackleBuffer;
+      crackleSrc.loop = true;
+      const crackleFilter = ctx.createBiquadFilter();
+      crackleFilter.type = "highpass";
+      crackleFilter.frequency.value = 1800;
+      crackleFilter.Q.value = 0.7;
+      const crackleGain = ctx.createGain();
+      crackleGain.gain.value = 0.35;
+
+      crackleSrc.connect(crackleFilter);
+      crackleFilter.connect(crackleGain);
+      crackleGain.connect(masterGain);
+      sources.push(crackleSrc);
     } else if (soundId === "stream") {
-      filter.type = "bandpass";
-      filter.frequency.value = 850;
-      filter.Q.value = 0.8;
-      lfo.frequency.value = 0.25;
-      lfoGain.gain.value = 180;
+      // 川のせせらぎ: 低域の水流と高域のきらめきの2層並列フィルタ
+      const lowFilter = ctx.createBiquadFilter();
+      lowFilter.type = "bandpass";
+      lowFilter.frequency.value = 420;
+      lowFilter.Q.value = 0.7;
+      const lowLfo = ctx.createOscillator();
+      const lowLfoGain = ctx.createGain();
+      lowLfo.frequency.value = 0.14;
+      lowLfoGain.gain.value = 110;
+      lowLfo.connect(lowLfoGain);
+      lowLfoGain.connect(lowFilter.frequency);
+      const lowGain = ctx.createGain();
+      lowGain.gain.value = 0.75;
+      source.connect(lowFilter);
+      lowFilter.connect(lowGain);
+      lowGain.connect(masterGain);
+
+      const highFilter = ctx.createBiquadFilter();
+      highFilter.type = "bandpass";
+      highFilter.frequency.value = 1450;
+      highFilter.Q.value = 1.0;
+      const highLfo = ctx.createOscillator();
+      const highLfoGain = ctx.createGain();
+      highLfo.frequency.value = 0.37;
+      highLfoGain.gain.value = 260;
+      highLfo.connect(highLfoGain);
+      highLfoGain.connect(highFilter.frequency);
+      const highGain = ctx.createGain();
+      highGain.gain.value = 0.55;
+      source.connect(highFilter);
+      highFilter.connect(highGain);
+      highGain.connect(masterGain);
+
+      lfos.push(lowLfo, highLfo);
     } else {
-      // whitenoise
-      filter.type = "lowpass";
-      filter.frequency.value = 2800;
-      lfo.frequency.value = 0.05;
-      lfoGain.gain.value = 20;
+      const filter = ctx.createBiquadFilter();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+
+      if (soundId === "rain") {
+        filter.type = "bandpass";
+        filter.frequency.value = 1100;
+        filter.Q.value = 0.6;
+        lfo.frequency.value = 0.12;
+        lfoGain.gain.value = 150;
+      } else if (soundId === "forest") {
+        filter.type = "bandpass";
+        filter.frequency.value = 520;
+        filter.Q.value = 0.9;
+        lfo.frequency.value = 0.08;
+        lfoGain.gain.value = 220;
+      } else {
+        // whitenoise
+        filter.type = "lowpass";
+        filter.frequency.value = 2800;
+        lfo.frequency.value = 0.05;
+        lfoGain.gain.value = 20;
+      }
+
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      source.connect(filter);
+      filter.connect(masterGain);
+      lfos.push(lfo);
     }
 
-    lfo.connect(lfoGain);
-    lfoGain.connect(filter.frequency);
+    sources.forEach((s) => s.start());
+    lfos.forEach((l) => l.start());
 
-    const targetGain = calcAmbientTargetGain(soundId, volume);
-    masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    masterGain.gain.linearRampToValueAtTime(targetGain, ctx.currentTime + 0.8);
-
-    source.connect(filter);
-    filter.connect(masterGain);
-    masterGain.connect(ctx.destination);
-
-    source.start();
-    lfo.start();
-
-    this._ambientNodes = { source, lfo, masterGain };
+    this._ambientNodes = { sources, lfos, masterGain };
   }
 
   /** 環境音を停止 */
   stopAmbient() {
+    this._isDucking = false;
     if (!this._ambientNodes) return;
-    const { source, lfo, masterGain } = this._ambientNodes;
+    const { sources, lfos, masterGain } = this._ambientNodes;
     this._ambientNodes = null;
     try {
       if (this.audioCtx) {
         masterGain.gain.setTargetAtTime(0.0001, this.audioCtx.currentTime, 0.15);
       }
-      source.stop(this.audioCtx ? this.audioCtx.currentTime + 0.35 : 0);
-      lfo.stop(this.audioCtx ? this.audioCtx.currentTime + 0.35 : 0);
+      const stopAt = this.audioCtx ? this.audioCtx.currentTime + 0.35 : 0;
+      sources.forEach((s) => s.stop(stopAt));
+      lfos.forEach((l) => l.stop(stopAt));
     } catch {
       // 既に停止済みの場合は無視
     }

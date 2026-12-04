@@ -45,6 +45,7 @@ export function buildBackupJson(data, now = new Date()) {
         schemaVersion: data?.schemaVersion ?? 3,
         routines: Array.isArray(data?.routines) ? data.routines : [],
         voiceSettings: data?.voiceSettings || {},
+        routineLogs: Array.isArray(data?.routineLogs) ? data.routineLogs : [],
         pendingResults: Array.isArray(data?.pendingResults) ? data.pendingResults : [],
       },
     },

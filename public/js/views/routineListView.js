@@ -1,11 +1,12 @@
 // SCR-01: ルーティン一覧画面
 import { openActionMenu } from "../actionMenu.js";
 import { mountViewAds } from "../ads.js";
-import { calcRoutineTotalSeconds, escapeHtml, formatDateTime, formatDuration } from "../models.js";
+import { calcRoutineStats, calcRoutineTotalSeconds, escapeHtml, formatDateTime, formatDuration } from "../models.js";
 
 /** 一覧画面の描画とイベント設定 */
 export function renderRoutineListView(container, state, actions) {
-  const { routines, pendingResults } = state.data;
+  const { routines, pendingResults, routineLogs } = state.data;
+  const stats = calcRoutineStats(routineLogs);
   const sorted = [...routines].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const unsavedList = (pendingResults || []).filter((r) => r.calendarStatus !== "saved");
   const isExpanded = Boolean(state.pendingExpanded);
@@ -58,6 +59,7 @@ export function renderRoutineListView(container, state, actions) {
           .map((rt, idx) => {
             const totalSec = calcRoutineTotalSeconds(rt);
             const medCount = (rt.medications || []).length;
+            const todayRoutineCount = stats.todayRoutineCounts.get(rt.id) || 0;
             return `
               <article class="card routine-card" draggable="true" data-id="${escapeHtml(rt.id)}" data-index="${idx}">
                 <div class="routine-card-head">
@@ -73,7 +75,10 @@ export function renderRoutineListView(container, state, actions) {
                     aria-label="${escapeHtml(rt.name)}のメニューを開く"
                   >⋯</button>
                 </div>
-                <div class="routine-meta">薬${medCount}種 ・ 計 ${escapeHtml(formatDuration(totalSec))}</div>
+                <div class="routine-meta">
+                  薬${medCount}種 ・ 計 ${escapeHtml(formatDuration(totalSec))}
+                  ${todayRoutineCount > 0 ? `<span class="meta-pill today-count-pill">今日 ${todayRoutineCount}回実施</span>` : ""}
+                </div>
                 <div class="routine-card-actions">
                   <button type="button" class="btn btn-primary btn-block" data-action="start" data-id="${escapeHtml(rt.id)}">確認して開始</button>
                 </div>
@@ -89,8 +94,17 @@ export function renderRoutineListView(container, state, actions) {
 
   container.innerHTML = `
     <div class="view-header">
-      <h1>ルーティン一覧</h1>
-      <button type="button" class="btn btn-secondary btn-sm" id="btn-open-backup">データ管理</button>
+      <div class="view-header-top">
+        <h1>ルーティン一覧</h1>
+        <div class="view-header-meta">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-open-history">履歴・統計 (${stats.totalCount})</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-open-backup">データ管理</button>
+        </div>
+      </div>
+      <div class="today-summary-bar">
+        <span>今日の点眼実施: <strong>${stats.todayCount}回</strong></span>
+        ${stats.currentStreak > 0 ? `<span class="muted-text">連続 ${stats.currentStreak}日</span>` : ""}
+      </div>
     </div>
     <div class="primary-cta-wrap" style="margin-top:0; margin-bottom:16px;">
       <button type="button" class="btn btn-primary btn-block" id="btn-new-routine">＋ 新規作成</button>
@@ -99,6 +113,11 @@ export function renderRoutineListView(container, state, actions) {
     ${listHtml}
     <div class="ad-slot-card" data-ad-placement="list" hidden></div>
   `;
+
+  // 履歴・統計画面へ
+  container.querySelector("#btn-open-history")?.addEventListener("click", () => {
+    actions.onOpenHistory?.();
+  });
 
   // データ管理（バックアップ・復元）
   container.querySelector("#btn-open-backup")?.addEventListener("click", () => {

@@ -10,9 +10,18 @@ import {
 import { VOICE_RATES, resolvePreferredVoice } from "../speech.js";
 
 /** 開始前確認・音声設定画面の描画 */
-export function renderConfirmView(container, routine, voiceSettings, speech, actions) {
+export function renderConfirmView(container, routine, voiceSettings, speech, actions, audio = null) {
   const totalSec = calcRoutineTotalSeconds(routine);
   let currentSettings = { ...voiceSettings };
+  let isPreviewingAmbient = false;
+
+  const stopAmbientPreview = () => {
+    if (!isPreviewingAmbient) return;
+    isPreviewingAmbient = false;
+    audio?.stopAmbient();
+    const btn = container.querySelector("#btn-test-ambient");
+    if (btn) btn.textContent = "試聴";
+  };
 
   const renderContent = () => {
     const voices = speech.getVoices();
@@ -95,11 +104,14 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
 
         <div class="form-group">
           <label class="field-label" for="sel-ambient-sound">環境音（BGM）</label>
-          <select id="sel-ambient-sound" class="select-input">
-            ${AMBIENT_SOUNDS.map(
-              (a) => `<option value="${a.id}" ${(currentSettings.ambientSound || "none") === a.id ? "selected" : ""}>${escapeHtml(a.label)}</option>`
-            ).join("")}
-          </select>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="sel-ambient-sound" class="select-input" style="flex:1;">
+              ${AMBIENT_SOUNDS.map(
+                (a) => `<option value="${a.id}" ${(currentSettings.ambientSound || "none") === a.id ? "selected" : ""}>${escapeHtml(a.label)}</option>`
+              ).join("")}
+            </select>
+            <button type="button" class="btn btn-secondary" id="btn-test-ambient" ${(currentSettings.ambientSound || "none") === "none" ? "disabled" : ""}>${isPreviewingAmbient ? "停止" : "試聴"}</button>
+          </div>
         </div>
 
         <div class="form-group">
@@ -123,6 +135,7 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
 
   const bindEvents = (voices) => {
     container.querySelector("#btn-back-list")?.addEventListener("click", () => {
+      stopAmbientPreview();
       speech.cancel();
       actions.onBack();
     });
@@ -151,10 +164,24 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
       actions.onUpdateVoiceSettings({ voiceVolume: val });
     });
 
+    const btnTestAmbient = container.querySelector("#btn-test-ambient");
     container.querySelector("#sel-ambient-sound")?.addEventListener("change", (e) => {
       const val = e.target.value;
+      if (btnTestAmbient) btnTestAmbient.disabled = val === "none";
+      if (val === "none") stopAmbientPreview();
       currentSettings = { ...currentSettings, ambientSound: val };
       actions.onUpdateVoiceSettings({ ambientSound: val });
+    });
+
+    btnTestAmbient?.addEventListener("click", () => {
+      if (isPreviewingAmbient) {
+        stopAmbientPreview();
+        return;
+      }
+      audio?.unlock();
+      audio?.startAmbient();
+      isPreviewingAmbient = true;
+      btnTestAmbient.textContent = "停止";
     });
 
     container.querySelector("#rng-ambient-vol")?.addEventListener("input", (e) => {
@@ -195,6 +222,7 @@ export function renderConfirmView(container, routine, voiceSettings, speech, act
   }
 
   return () => {
+    stopAmbientPreview();
     if (speech.isSpeechSupported && "removeEventListener" in window.speechSynthesis) {
       window.speechSynthesis.removeEventListener("voiceschanged", handleVoicesChanged);
     }

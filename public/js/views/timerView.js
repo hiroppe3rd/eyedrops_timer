@@ -186,6 +186,7 @@ export function renderTimerView(container, routine, actions, voiceSettings = {})
       cleanup();
       actions.onComplete({
         ...resultMeta,
+        routineId: routine.id,
         routineName: routine.name,
         calendarStatus: "unsaved",
       });
