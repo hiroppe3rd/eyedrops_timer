@@ -967,4 +967,54 @@ await test("点眼実施ログの保存と今日の回数・連続日数の集�
   assert.equal(getLocalDateKey(ref), "2026-12-04");
 });
 
+// 17. リラックス環境音（ステレオ10秒・全5音種）の起動・停止検証
+await test("点眼タイマーの環境音（ステレオ10秒・全5音種）が正常に起動・停止できること", () => {
+  const createdBuffers = [];
+  const origWindow = globalThis.window;
+  class MockAudioContext {
+    constructor() {
+      this.sampleRate = 8000;
+      this.currentTime = 0;
+      this.state = "running";
+      this.destination = {};
+    }
+    createBuffer(channels, length) {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      const buf = { numberOfChannels: channels, length, getChannelData: (c) => data[c] };
+      createdBuffers.push(buf);
+      return buf;
+    }
+    createBufferSource() {
+      return { buffer: null, loop: false, connect() {}, start() {}, stop() {} };
+    }
+    createBiquadFilter() {
+      return { type: "", frequency: { value: 0 }, Q: { value: 0 }, connect() {} };
+    }
+    createOscillator() {
+      return { frequency: { value: 0 }, connect() {}, start() {}, stop() {} };
+    }
+    createGain() {
+      return {
+        gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} },
+        connect() {},
+      };
+    }
+  }
+  globalThis.window = { AudioContext: MockAudioContext };
+
+  try {
+    const audio = new AmbientAudioController({ ambientSound: "rain", ambientVolume: 0.5 });
+    for (const id of ["rain", "bonfire", "forest", "stream", "whitenoise"]) {
+      audio.startAmbient(id, 0.5);
+      assert.ok(audio._ambientNodes);
+    }
+    audio.stopAmbient();
+    assert.equal(audio._ambientNodes, null);
+    assert.ok(createdBuffers.length >= 6);
+    assert.ok(createdBuffers.every((b) => b.numberOfChannels === 2 && b.length === 80000));
+  } finally {
+    globalThis.window = origWindow;
+  }
+});
+
 console.log(`\n全 ${passed} 件の検証テストが合格しました。`);
